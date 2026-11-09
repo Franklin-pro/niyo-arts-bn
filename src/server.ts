@@ -17,6 +17,11 @@ async function startServer(): Promise<void> {
     const server = app.listen(port, () => {
       console.log(`Niyo Arts API running at http://localhost:${port}`);
     });
+    // Bound slow or stalled clients so they cannot hold sockets open indefinitely.
+    // requestTimeout is generous enough for the 20 MB image uploads.
+    server.headersTimeout = 20_000;
+    server.requestTimeout = 60_000;
+    server.keepAliveTimeout = 65_000;
 
     const shutdown = async (signal: string) => {
       console.log(`${signal} received. Shutting down...`);

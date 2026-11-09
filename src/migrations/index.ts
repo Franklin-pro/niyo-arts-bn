@@ -1,6 +1,11 @@
 import { QueryTypes } from "sequelize";
 import {
   applySchemaUpdates,
+  addProductImages,
+  addForeignKeyIndexes,
+  addNiyoEventDateAndLocation,
+  addNiyoEventGalleryImages,
+  addProductSize,
   makeArtistImageUrlNullable,
 } from "../config/schema-updates.js";
 import { sequelize } from "../config/database.js";
@@ -13,6 +18,26 @@ const migrations = [
   {
     version: "202611050001_artist_image_nullable",
     up: makeArtistImageUrlNullable,
+  },
+  {
+    version: "202611060001_product_images",
+    up: addProductImages,
+  },
+  {
+    version: "202611060002_product_size",
+    up: addProductSize,
+  },
+  {
+    version: "202611090001_foreign_key_indexes",
+    up: addForeignKeyIndexes,
+  },
+  {
+    version: "202611100001_niyo_event_date_location",
+    up: addNiyoEventDateAndLocation,
+  },
+  {
+    version: "202611100002_niyo_event_gallery_images",
+    up: addNiyoEventGalleryImages,
   },
 ] as const;
 

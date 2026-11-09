@@ -133,3 +133,84 @@ export async function makeArtistImageUrlNullable(): Promise<void> {
     });
   }
 }
+
+export async function addProductImages(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const productColumns = await queryInterface.describeTable("products");
+  if (!productColumns.images) {
+    await queryInterface.addColumn("products", "images", {
+      type: DataTypes.JSONB,
+      allowNull: true,
+    });
+  }
+}
+
+export async function addProductSize(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const productColumns = await queryInterface.describeTable("products");
+  if (!productColumns.size) {
+    await queryInterface.addColumn("products", "size", {
+      type: DataTypes.STRING(120),
+      allowNull: true,
+    });
+  }
+
+  const orderItemColumns = await queryInterface.describeTable("order_items");
+  if (!orderItemColumns.size) {
+    await queryInterface.addColumn("order_items", "size", {
+      type: DataTypes.STRING(120),
+      allowNull: true,
+    });
+  }
+}
+
+// Foreign-key columns are not indexed automatically by PostgreSQL; without these,
+// joins and per-order/per-artist lookups scan whole tables as data grows.
+export async function addForeignKeyIndexes(): Promise<void> {
+  const indexes = [
+    ["products", "artistId"],
+    ["carts", "userId"],
+    ["cart_items", "cartId"],
+    ["cart_items", "productSlug"],
+    ["orders", "userId"],
+    ["order_items", "orderId"],
+    ["payment_attempts", "orderId"],
+    ["order_status_history", "orderId"],
+    ["order_notes", "orderId"],
+    ["email_notification_logs", "orderId"],
+  ] as const;
+  for (const [table, column] of indexes) {
+    await sequelize.query(
+      `CREATE INDEX IF NOT EXISTS "idx_${table}_${column}" ON "${table}" ("${column}")`,
+    );
+  }
+}
+
+export async function addNiyoEventDateAndLocation(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const eventColumns = await queryInterface.describeTable("niyo_events");
+  if (!eventColumns.date) {
+    await queryInterface.addColumn("niyo_events", "date", {
+      type: DataTypes.STRING(120),
+      allowNull: true,
+    });
+  }
+  if (!eventColumns.location) {
+    await queryInterface.addColumn("niyo_events", "location", {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+    });
+  }
+}
+
+export async function addNiyoEventGalleryImages(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const eventColumns = await queryInterface.describeTable("niyo_events");
+  if (!eventColumns.galleryImages) {
+    await queryInterface.addColumn("niyo_events", "galleryImages", {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    });
+  }
+}

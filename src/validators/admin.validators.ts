@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+export const productImagesSchema = z.object({
+  front: z.string().url().max(2048).refine(
+    (value) => new URL(value).protocol === "https:",
+    "Product images must use HTTPS.",
+  ),
+  right: z.string().url().max(2048).refine(
+    (value) => new URL(value).protocol === "https:",
+    "Product images must use HTTPS.",
+  ),
+  left: z.string().url().max(2048).refine(
+    (value) => new URL(value).protocol === "https:",
+    "Product images must use HTTPS.",
+  ),
+}).strict();
+
 export const productAdminSchema = z.object({
   slug: z.string().trim().min(1).max(160),
   title: z.string().trim().min(1).max(200),
@@ -7,11 +22,18 @@ export const productAdminSchema = z.object({
   kind: z.enum(["physical", "digital"]).default("physical"),
   type: z.string().trim().min(1).max(120),
   category: z.string().trim().min(1).max(80),
-  price: z.number().positive().finite(),
+  size: z.preprocess(
+    (value) => value === "" ? undefined : value,
+    z.string().trim().min(1).max(120).nullable().optional(),
+  ),
+  price: z.coerce.number().positive().finite(),
   currency: z.string().trim().regex(/^[A-Za-z]{3}$/).transform((value) => value.toUpperCase()),
-  imageUrl: z.string().url(),
+  images: productImagesSchema.optional(),
   description: z.string().trim().min(1),
-  isActive: z.boolean().optional(),
+  isActive: z.preprocess(
+    (value) => value === "true" ? true : value === "false" ? false : value,
+    z.boolean().optional(),
+  ),
 }).strict();
 
 export const artistAdminSchema = z.object({
@@ -86,6 +108,29 @@ export const adminOrderQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 }).strict();
 
+export const adminDashboardQuerySchema = z.object({
+  from: z.string().date().optional(),
+  to: z.string().date().optional(),
+}).strict().superRefine((query, context) => {
+  if (query.from && query.to) {
+    const from = Date.parse(`${query.from}T00:00:00.000Z`);
+    const to = Date.parse(`${query.to}T00:00:00.000Z`);
+    if (from > to) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["to"],
+        message: "The end date must be on or after the start date.",
+      });
+    } else if (to - from > 365 * 86_400_000) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["to"],
+        message: "The selected date range cannot exceed 366 days.",
+      });
+    }
+  }
+});
+
 export const digitalDeliverySchema = z.object({
   itemId: z.string().uuid(),
   deliveryUrl: z.string().url().max(2048).refine(
@@ -96,6 +141,17 @@ export const digitalDeliverySchema = z.object({
 
 export const contactStatusSchema = z.object({
   status: z.enum(["new", "read", "replied"]),
+}).strict();
+
+export const niyoEventSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  date: z.string().trim().min(1).max(120),
+  location: z.string().trim().min(1).max(200),
+  imageUrl: z.string().url().max(2048).refine(
+    (value) => new URL(value).protocol === "https:",
+    "Event images must use HTTPS.",
+  ),
+  description: z.string().trim().min(1).max(10000),
 }).strict();
 
 export const idParamSchema = z.object({
