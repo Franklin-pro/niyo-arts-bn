@@ -92,12 +92,38 @@ export async function getNiyoEvent(req: Request, res: Response): Promise<void> {
   res.status(200).json({ data: event });
 }
 
+// Uploads the optional cover ("image") and gallery ("images") files of an event request.
+// Returns undefined for a field when no file was sent for it.
+async function uploadEventFiles(
+  req: Request,
+): Promise<{ cover: string | undefined; gallery: string[] | undefined }> {
+  const files = req.files;
+  if (!files || Array.isArray(files)) return { cover: undefined, gallery: undefined };
+  const cover = files.image?.[0];
+  const gallery = files.images ?? [];
+  const [coverImage, galleryImages] = await Promise.all([
+    cover ? uploadImage(cover, "events") : undefined,
+    Promise.all(gallery.map((file) => uploadImage(file, "events"))),
+  ]);
+  return {
+    cover: coverImage?.imageUrl,
+    gallery: gallery.length > 0 ? galleryImages.map((image) => image.imageUrl) : undefined,
+  };
+}
+
 export async function createAdminNiyoEvent(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const input = niyoEventSchema.parse(req.body);
-  const event = await NiyoEvent.create(input);
+  const uploaded = await uploadEventFiles(req);
+  const input = niyoEventSchema.parse({
+    ...req.body,
+    imageUrl: uploaded.cover ?? req.body?.imageUrl,
+  });
+  const event = await NiyoEvent.create({
+    ...input,
+    galleryImages: uploaded.gallery ?? [],
+  });
   res.status(201).json({ data: event });
 }
 
@@ -106,12 +132,19 @@ export async function updateAdminNiyoEvent(
   res: Response,
 ): Promise<void> {
   const { id } = idParamSchema.parse(req.params);
-  const input = niyoEventSchema.partial().strict().parse(req.body);
   const event = await NiyoEvent.findByPk(id);
   if (!event) throw new HttpError(404, "Event not found.");
-  await event.update(Object.fromEntries(
-    Object.entries(input).filter(([, value]) => value !== undefined),
-  ));
+  const uploaded = await uploadEventFiles(req);
+  const input = niyoEventSchema.partial().strict().parse({
+    ...req.body,
+    imageUrl: uploaded.cover ?? req.body?.imageUrl,
+  });
+  await event.update({
+    ...Object.fromEntries(
+      Object.entries(input).filter(([, value]) => value !== undefined),
+    ),
+    ...(uploaded.gallery ? { galleryImages: uploaded.gallery } : {}),
+  });
   res.status(200).json({ data: event });
 }
 

@@ -45,6 +45,7 @@ import {
   uploadSingleImage,
   uploadSinglePdf,
   uploadProductImages,
+  uploadEventImages,
 } from "../middleware/image-upload.middleware.js";
 import { asyncHandler } from "../utils/async-handler.js";
 
@@ -60,8 +61,8 @@ router.get("/cafe/menu", asyncHandler(listMenu));
 router.post("/cafe/gallery", uploadSingleImage, asyncHandler(uploadAdminCafeGalleryImage));
 router.delete("/cafe/gallery/:id", asyncHandler(deleteAdminCafeGalleryImage));
 router.get("/events", asyncHandler(listNiyoEvents));
-router.post("/events", asyncHandler(createAdminNiyoEvent));
-router.put("/events/:id", asyncHandler(updateAdminNiyoEvent));
+router.post("/events", uploadEventImages, asyncHandler(createAdminNiyoEvent));
+router.put("/events/:id", uploadEventImages, asyncHandler(updateAdminNiyoEvent));
 router.delete("/events/:id", asyncHandler(deleteAdminNiyoEvent));
 router.get("/products", asyncHandler(listAdminProducts));
 router.post("/products", uploadProductImages, asyncHandler(createAdminProduct));

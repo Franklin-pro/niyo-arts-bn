@@ -16,6 +16,7 @@ export class NiyoEvent extends Model<
   declare date: string | null;
   declare location: string | null;
   declare imageUrl: string;
+  declare galleryImages: CreationOptional<string[]>;
   declare description: string;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -32,6 +33,11 @@ NiyoEvent.init(
     date: { type: DataTypes.STRING(120), allowNull: true },
     location: { type: DataTypes.STRING(200), allowNull: true },
     imageUrl: { type: DataTypes.TEXT, allowNull: false },
+    galleryImages: {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    },
     description: { type: DataTypes.TEXT, allowNull: false },
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,

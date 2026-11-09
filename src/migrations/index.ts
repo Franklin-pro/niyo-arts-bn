@@ -4,6 +4,7 @@ import {
   addProductImages,
   addForeignKeyIndexes,
   addNiyoEventDateAndLocation,
+  addNiyoEventGalleryImages,
   addProductSize,
   makeArtistImageUrlNullable,
 } from "../config/schema-updates.js";
@@ -33,6 +34,10 @@ const migrations = [
   {
     version: "202611100001_niyo_event_date_location",
     up: addNiyoEventDateAndLocation,
+  },
+  {
+    version: "202611100002_niyo_event_gallery_images",
+    up: addNiyoEventGalleryImages,
   },
 ] as const;
 

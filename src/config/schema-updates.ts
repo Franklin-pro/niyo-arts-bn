@@ -202,3 +202,15 @@ export async function addNiyoEventDateAndLocation(): Promise<void> {
     });
   }
 }
+
+export async function addNiyoEventGalleryImages(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const eventColumns = await queryInterface.describeTable("niyo_events");
+  if (!eventColumns.galleryImages) {
+    await queryInterface.addColumn("niyo_events", "galleryImages", {
+      type: DataTypes.JSONB,
+      allowNull: false,
+      defaultValue: [],
+    });
+  }
+}
