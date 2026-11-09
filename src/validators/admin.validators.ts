@@ -145,6 +145,8 @@ export const contactStatusSchema = z.object({
 
 export const niyoEventSchema = z.object({
   title: z.string().trim().min(1).max(200),
+  date: z.string().trim().min(1).max(120),
+  location: z.string().trim().min(1).max(200),
   imageUrl: z.string().url().max(2048).refine(
     (value) => new URL(value).protocol === "https:",
     "Event images must use HTTPS.",

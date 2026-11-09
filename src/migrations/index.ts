@@ -2,6 +2,8 @@ import { QueryTypes } from "sequelize";
 import {
   applySchemaUpdates,
   addProductImages,
+  addForeignKeyIndexes,
+  addNiyoEventDateAndLocation,
   addProductSize,
   makeArtistImageUrlNullable,
 } from "../config/schema-updates.js";
@@ -23,6 +25,14 @@ const migrations = [
   {
     version: "202611060002_product_size",
     up: addProductSize,
+  },
+  {
+    version: "202611090001_foreign_key_indexes",
+    up: addForeignKeyIndexes,
+  },
+  {
+    version: "202611100001_niyo_event_date_location",
+    up: addNiyoEventDateAndLocation,
   },
 ] as const;
 

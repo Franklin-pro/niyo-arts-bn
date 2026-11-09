@@ -51,6 +51,15 @@ export function errorHandler(
     res.status(400).json({ message: "Request body contains invalid JSON." });
     return;
   }
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "type" in error &&
+    error.type === "entity.too.large"
+  ) {
+    res.status(413).json({ message: "Request body is too large." });
+    return;
+  }
   console.error("Unhandled API error:", error);
   res.status(500).json({
     message: "Internal server error",

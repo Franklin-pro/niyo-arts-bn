@@ -163,3 +163,42 @@ export async function addProductSize(): Promise<void> {
     });
   }
 }
+
+// Foreign-key columns are not indexed automatically by PostgreSQL; without these,
+// joins and per-order/per-artist lookups scan whole tables as data grows.
+export async function addForeignKeyIndexes(): Promise<void> {
+  const indexes = [
+    ["products", "artistId"],
+    ["carts", "userId"],
+    ["cart_items", "cartId"],
+    ["cart_items", "productSlug"],
+    ["orders", "userId"],
+    ["order_items", "orderId"],
+    ["payment_attempts", "orderId"],
+    ["order_status_history", "orderId"],
+    ["order_notes", "orderId"],
+    ["email_notification_logs", "orderId"],
+  ] as const;
+  for (const [table, column] of indexes) {
+    await sequelize.query(
+      `CREATE INDEX IF NOT EXISTS "idx_${table}_${column}" ON "${table}" ("${column}")`,
+    );
+  }
+}
+
+export async function addNiyoEventDateAndLocation(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const eventColumns = await queryInterface.describeTable("niyo_events");
+  if (!eventColumns.date) {
+    await queryInterface.addColumn("niyo_events", "date", {
+      type: DataTypes.STRING(120),
+      allowNull: true,
+    });
+  }
+  if (!eventColumns.location) {
+    await queryInterface.addColumn("niyo_events", "location", {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+    });
+  }
+}
