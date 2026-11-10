@@ -22,10 +22,15 @@ const upload = multer({
 });
 
 export const uploadSingleImage = upload.single("image");
-export const uploadProductImages = upload.fields([
+// "front" is the required main view; "others" are any number of extra views.
+const productUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: imageFileFilter,
+});
+export const uploadProductImages = productUpload.fields([
   { name: "front", maxCount: 1 },
-  { name: "right", maxCount: 1 },
-  { name: "left", maxCount: 1 },
+  { name: "others" },
 ]);
 
 export const MAX_EVENT_GALLERY_IMAGES = 10;
@@ -39,6 +44,18 @@ export const uploadEventImages = eventUpload.fields([
   { name: "image", maxCount: 1 },
   { name: "images", maxCount: MAX_EVENT_GALLERY_IMAGES },
 ]);
+
+export const MAX_CAFE_GALLERY_UPLOAD = 20;
+const cafeGalleryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: MAX_CAFE_GALLERY_UPLOAD },
+  fileFilter: imageFileFilter,
+});
+// Several images at once in the "images" field.
+export const uploadCafeGalleryImages = cafeGalleryUpload.array(
+  "images",
+  MAX_CAFE_GALLERY_UPLOAD,
+);
 
 const pdfUpload = multer({
   storage: multer.memoryStorage(),

@@ -117,7 +117,7 @@ export async function createOrder(
     }
 
     const products = await Product.findAll({
-      where: { slug: { [Op.in]: [...quantities.keys()] }, isActive: true },
+      where: { slug: { [Op.in]: [...quantities.keys()] }, isActive: true, status: "published", availability: "available" },
       include: [{ model: Artist, as: "artist", required: true }],
       transaction,
       lock: transaction.LOCK.UPDATE,

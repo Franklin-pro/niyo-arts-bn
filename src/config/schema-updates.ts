@@ -134,6 +134,28 @@ export async function makeArtistImageUrlNullable(): Promise<void> {
   }
 }
 
+export async function makeArtistMediumNullable(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const artistColumns = await queryInterface.describeTable("artists");
+  if (artistColumns.medium?.allowNull === false) {
+    await queryInterface.changeColumn("artists", "medium", {
+      type: DataTypes.STRING(200),
+      allowNull: true,
+    });
+  }
+}
+
+export async function makeProductCategoryNullable(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const productColumns = await queryInterface.describeTable("products");
+  if (productColumns.category?.allowNull === false) {
+    await queryInterface.changeColumn("products", "category", {
+      type: DataTypes.STRING(80),
+      allowNull: true,
+    });
+  }
+}
+
 export async function addProductImages(): Promise<void> {
   const queryInterface = sequelize.getQueryInterface();
   const productColumns = await queryInterface.describeTable("products");
@@ -199,6 +221,61 @@ export async function addNiyoEventDateAndLocation(): Promise<void> {
     await queryInterface.addColumn("niyo_events", "location", {
       type: DataTypes.STRING(200),
       allowNull: true,
+    });
+  }
+}
+
+// Menus are now stored per type ("food" / "drinks"); the old single menu becomes the food menu.
+export async function splitCafeMenuByType(): Promise<void> {
+  await sequelize.query(`UPDATE "cafe_menu" SET "id" = 'food' WHERE "id" = 'current'`);
+}
+
+// Gallery images need a draft/approved state. Existing images were already public, so they stay approved.
+export async function addCafeGalleryStatus(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("cafe_gallery_images");
+  if (!columns.status) {
+    await queryInterface.addColumn("cafe_gallery_images", "status", {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: "approved",
+    });
+    await sequelize.query(
+      `ALTER TABLE "cafe_gallery_images" ALTER COLUMN "status" SET DEFAULT 'draft'`,
+    );
+  }
+}
+
+// Existing products are already live, so they stay published.
+export async function addProductStatus(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("products");
+  if (!columns.status) {
+    await queryInterface.addColumn("products", "status", {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: "published",
+    });
+  }
+}
+
+// The product's "type" (e.g. Painting) is really its medium; keep existing values.
+export async function renameProductTypeToMedium(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("products");
+  if (columns.type && !columns.medium) {
+    await queryInterface.renameColumn("products", "type", "medium");
+  }
+}
+
+export async function addProductAvailability(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("products");
+  if (!columns.availability) {
+    await queryInterface.addColumn("products", "availability", {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: "available",
     });
   }
 }

@@ -16,17 +16,18 @@ export interface SerializedProduct {
     slug: string;
     name: string;
     location: string;
-    medium: string;
+    medium: string | null;
     imageUrl: string | null;
   } | null;
-  type: string;
+  medium: string;
   kind: "physical" | "digital";
-  category: string;
+  category: string | null;
   size: string | null;
   price: number;
   currency: string;
   imageUrl: string;
   images: ProductImages | null;
+  availability: "available" | "sold";
   description: string;
 }
 
@@ -44,7 +45,7 @@ export function serializeProduct(product: Product): SerializedProduct {
           imageUrl: product.artist.imageUrl,
         }
       : null,
-    type: product.type,
+    medium: product.medium,
     kind: product.kind || "physical",
     category: product.category,
     size: product.size,
@@ -52,6 +53,7 @@ export function serializeProduct(product: Product): SerializedProduct {
     currency: product.currency,
     imageUrl: product.imageUrl,
     images: product.images,
+    availability: product.availability,
     description: product.description,
   };
 }
@@ -60,6 +62,7 @@ export async function listProducts(req: Request, res: Response): Promise<void> {
   const query = productQuerySchema.parse(req.query);
   const where = {
     isActive: true,
+    status: "published" as const,
     ...(query.category && query.category.toLowerCase() !== "all"
       ? { category: { [Op.iLike]: query.category } }
       : {}),
@@ -103,7 +106,7 @@ export async function listProducts(req: Request, res: Response): Promise<void> {
 export async function getProduct(req: Request, res: Response): Promise<void> {
   const { slug } = slugParamSchema.parse(req.params);
   const product = await Product.findOne({
-    where: { slug, isActive: true },
+    where: { slug, isActive: true, status: "published" },
     include: [{ model: Artist, as: "artist", required: true }],
   });
   if (!product) throw new HttpError(404, "Artwork not found.");
@@ -113,7 +116,7 @@ export async function getProduct(req: Request, res: Response): Promise<void> {
 export async function listArtists(_req: Request, res: Response): Promise<void> {
   const artists = await Artist.findAll({ order: [["name", "ASC"]] });
   const products = await Product.findAll({
-    where: { isActive: true },
+    where: { isActive: true, status: "published" },
     include: [{ model: Artist, as: "artist", required: true }],
     order: [["createdAt", "ASC"]],
   });
@@ -154,7 +157,7 @@ export async function getArtist(req: Request, res: Response): Promise<void> {
   if (!artist) throw new HttpError(404, "Artist not found.");
 
   const products = await Product.findAll({
-    where: { artistId: artist.id, isActive: true },
+    where: { artistId: artist.id, isActive: true, status: "published" },
     include: [{ model: Artist, as: "artist", required: true }],
     order: [["createdAt", "ASC"]],
   });
@@ -181,7 +184,7 @@ export async function listCollections(
   });
   const slugs = [...new Set(collections.flatMap((item) => item.productSlugs))];
   const products = await Product.findAll({
-    where: { slug: { [Op.in]: slugs }, isActive: true },
+    where: { slug: { [Op.in]: slugs }, isActive: true, status: "published" },
     include: [{ model: Artist, as: "artist", required: true }],
   });
   const productsBySlug = new Map(products.map((product) => [product.slug, product]));
@@ -211,7 +214,7 @@ export async function getCollection(
   if (!collection) throw new HttpError(404, "Collection not found.");
 
   const products = await Product.findAll({
-    where: { slug: { [Op.in]: collection.productSlugs }, isActive: true },
+    where: { slug: { [Op.in]: collection.productSlugs }, isActive: true, status: "published" },
     include: [{ model: Artist, as: "artist", required: true }],
   });
   const productsBySlug = new Map(products.map((product) => [product.slug, product]));

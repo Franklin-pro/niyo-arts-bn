@@ -1,6 +1,6 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { Request, Response } from "express";
-import { Order, OrderItem, OrderStatusHistory, PaymentAttempt } from "../models/index.js";
+import { Order, OrderItem, OrderStatusHistory, PaymentAttempt, Product } from "../models/index.js";
 import { sequelize } from "../config/database.js";
 import { AuthenticatedRequest } from "../middleware/auth.middleware.js";
 import {
@@ -245,6 +245,18 @@ async function verifyTransaction(
             actorUserId: null,
             detail: "Payment verified successfully.",
           }, { transaction: dbTransaction });
+        }
+        // Each physical artwork is unique: mark it sold once it has been paid for.
+        const paidItems = await OrderItem.findAll({
+          where: { orderId: currentOrder.id, productKind: "physical" },
+          transaction: dbTransaction,
+        });
+        const productIds = paidItems.flatMap((item) => (item.productId ? [item.productId] : []));
+        if (productIds.length > 0) {
+          await Product.update(
+            { availability: "sold" },
+            { where: { id: productIds }, transaction: dbTransaction },
+          );
         }
       }
     });

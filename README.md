@@ -62,7 +62,7 @@ JSON. Send `Content-Type: application/json` with JSON request bodies.
 | POST | `/api/auth/forgot-password` | Email a password reset link | `200` |
 | POST | `/api/auth/reset-password` | Set a new password | `200` |
 | POST | `/api/admin/images` | Upload a catalog image to Cloudinary (admin only) | `201` |
-| POST | `/api/admin/products/images` | Upload front, right, and left artwork images to Cloudinary (admin only) | `201` |
+| POST | `/api/admin/products/images` | Upload a front artwork image plus any other views to Cloudinary (admin only) | `201` |
 | POST | `/api/carts` | Create an account-owned or guest cart | `201` |
 | GET | `/api/carts/:cartId` | Get a cart | `200` |
 | POST | `/api/carts/:cartId/items` | Add artwork quantities to a cart | `200` |
@@ -79,12 +79,14 @@ JSON. Send `Content-Type: application/json` with JSON request bodies.
 | POST | `/api/payments/flutterwave/webhook` | Verify a Flutterwave payment webhook | `200` |
 | POST | `/api/contact` | Submit a contact message | `201` |
 | GET | `/api/admin/dashboard` | Dashboard order, payment, sales, catalog, customer, and contact summary (admin only) | `200` |
-| POST/PUT | `/api/admin/cafe/menu` | Upload the cafe menu PDF or replace the current one in Cloudinary (admin only) | `201`/`200` |
-| GET | `/api/cafe/menu` | Get the current cafe menu PDF URL | `200` |
-| GET | `/api/admin/cafe/gallery` | List cafe gallery images (admin only) | `200` |
-| POST | `/api/admin/cafe/gallery` | Upload a cafe gallery image to Cloudinary (admin only) | `201` |
+| POST/PUT | `/api/admin/cafe/menu/:type` | Upload or replace the `food` or `drinks` menu PDF (admin only) | `201`/`200` |
+| GET | `/api/admin/cafe/menu`, `/api/cafe/menu` | List both menus | `200` |
+| GET | `/api/cafe/menu/:type` | Get the `food` or `drinks` menu PDF URL | `200` |
+| GET | `/api/admin/cafe/gallery` | List gallery images, drafts and approved; optional `?status=draft\|approved` (admin only) | `200` |
+| POST | `/api/admin/cafe/gallery` | Upload many images (field `images`, up to 20) as drafts (admin only) | `201` |
+| PATCH | `/api/admin/cafe/gallery/status` | Body `{ "ids": [...], "status": "approved" \| "draft" }` to publish or unpublish images (admin only) | `200` |
 | DELETE | `/api/admin/cafe/gallery/:id` | Remove an image from the cafe gallery (admin only) | `204` |
-| GET | `/api/cafe/gallery` | List public cafe gallery images | `200` |
+| GET | `/api/cafe/gallery` | List approved cafe gallery images only | `200` |
 | GET/POST | `/api/admin/events` | List or create Niyo events (admin only) | `200`/`201` |
 | PUT/DELETE | `/api/admin/events/:id` | Update or delete a Niyo event (admin only) | `200`/`204` |
 | GET | `/api/events` | List public Niyo events | `200` |
@@ -104,34 +106,33 @@ orders, and current catalog, customer, and new-contact counts. The requested
 date range can be up to 366 days.
 
 Upload the cafe menu as multipart form data with a PDF field named `menu` to
-`POST /api/admin/cafe/menu` to create the initial menu or `PUT
-/api/admin/cafe/menu` to replace it. A POST also replaces the menu if one
-already exists. The PDF limit is 20 MB. Upload cafe gallery images using
-multipart form data with an
-image field named `image` to `POST /api/admin/cafe/gallery`. Gallery images are
-limited to JPEG, PNG, WebP, or GIF files up to 10 MB.
+`POST /api/admin/cafe/menu/food` or `/drinks` (`PUT` works the same). Each type
+holds one menu; uploading again replaces it. The PDF limit is 20 MB. Upload cafe
+gallery images as multipart form data with several files in the field `images`
+to `POST /api/admin/cafe/gallery`. They are saved as drafts and are not shown
+publicly until approved with `PATCH /api/admin/cafe/gallery/status`. Gallery
+images are limited to JPEG, PNG, WebP, or GIF files up to 10 MB.
 
 Create Niyo events with JSON containing `title`, `imageUrl`, and `description`.
 Upload the event image first through `POST /api/admin/images`, then use its
 Cloudinary `imageUrl` when creating or updating the event. Event images must
 use HTTPS.
 
-For artwork, send product details and three image files as multipart form data
-directly to `POST /api/admin/products`, using image field names `front`,
-`right`, and `left` (one image per field; each can be up to 10 MB). The API
-uploads these files to Cloudinary and stores all three URLs on the product.
+For artwork, send product details and image files as multipart form data
+directly to `POST /api/admin/products`: one required file in `front` (the main
+view) and any number of optional files in `others` (each up to 10 MB, no count
+limit). The API uploads them to Cloudinary and stores `images: { front, others }`.
 The `front` URL is used as the main image automatically; do not send an
-`imageUrl` field. To replace the views, send the same three files to
-`PUT /api/admin/products/:slug`. Clients that already have Cloudinary URLs may
-instead send an `images` object in a JSON request.
+`imageUrl` field. `PUT /api/admin/products/:slug` replaces only the fields you
+send (a new `front` and/or a new `others` list). Clients that already have
+Cloudinary URLs may instead send an `images` object in a JSON request.
 
 ```json
 {
   "slug": "example-artwork",
   "title": "Example Artwork",
   "artistId": "00000000-0000-4000-8000-000000000000",
-  "type": "Painting",
-  "category": "Art",
+  "medium": "Painting",
   "size": "30 x 40 cm",
   "price": "120",
   "currency": "USD",
@@ -140,8 +141,22 @@ instead send an `images` object in a JSON request.
 ```
 
 For multipart requests, submit those values as text fields and attach one image
-file to each of `front`, `right`, and `left`. Do not send `imageUrl` or an
+file to `front` and optionally more to `others`. Do not send `imageUrl` or an
 `images` field when uploading the files directly.
+
+Send `status` as `draft` or `published` when creating a product (default
+`published`). Drafts are hidden from the storefront, cart and checkout; the admin
+list shows them with their `status`. Publish one with
+`PATCH /api/admin/products/:slug/status` and `{ "status": "published" }`
+(`"draft"` hides it again), or send `status` in `PUT /api/admin/products/:slug`.
+
+Physical artwork is unique: when its payment is verified successfully, the
+product's `availability` becomes `sold` (digital products stay available). Sold
+products remain visible with `availability: "sold"` but cannot be added to a cart
+or ordered. To renew one, an admin calls
+`PATCH /api/admin/products/:slug/availability` with `{ "availability": "available" }`
+(or sends `availability` in `PUT /api/admin/products/:slug`) instead of
+uploading it again.
 
 Product `size` is optional and accepts a text value up to 120 characters, such
 as `"30 x 40 cm"`. The public product API returns the size and the same
@@ -179,8 +194,8 @@ for example:
 SHIPPING_RATES_JSON={"RW":{"RWF":5000},"DEFAULT":{"USD":25,"RWF":10000}}
 ```
 
-Products default to `kind: "physical"`; administrators can set
-`kind: "digital"` when creating or updating artwork. After payment, an
+New products are always `kind: "physical"`; the create and update product
+endpoints no longer accept `kind`. For existing digital products, after payment, an
 administrator can provide an HTTPS delivery URL through the digital-delivery
 endpoint. Physical orders can be advanced with the admin status and DHL
 tracking endpoints. Order tracking requires both the order reference and the
@@ -212,9 +227,9 @@ collection:
 }
 ```
 
-For artwork, upload three image files as multipart form data to
-`POST /api/admin/products/images`, using the field names `front`, `right`, and
-`left` (one image per field; each can be up to 10 MB). The response contains an
+For artwork, upload image files as multipart form data to
+`POST /api/admin/products/images`: one `front` file plus any number of `others`
+files (each up to 10 MB). The response contains an
 `images` object with the Cloudinary URLs. Send that object as the product's
 `images` value when creating or updating the product. When creating a product
 with `images`, its front URL is automatically used as the main `imageUrl`:
@@ -223,8 +238,10 @@ with `images`, its front URL is automatically used as the main `imageUrl`:
 {
   "images": {
     "front": "https://res.cloudinary.com/example/image/upload/front.jpg",
-    "right": "https://res.cloudinary.com/example/image/upload/right.jpg",
-    "left": "https://res.cloudinary.com/example/image/upload/left.jpg"
+    "others": [
+      "https://res.cloudinary.com/example/image/upload/side.jpg",
+      "https://res.cloudinary.com/example/image/upload/detail.jpg"
+    ]
   }
 }
 ```
@@ -298,8 +315,8 @@ The product list response includes pagination metadata:
         "medium": "Painting",
         "imageUrl": "https://example.com/artist.jpg"
       },
-      "type": "Original",
-      "category": "Painting",
+      "medium": "Original",
+      "category": null,
       "price": 250,
       "currency": "USD",
       "imageUrl": "https://example.com/artwork.jpg",

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   adminArtistDetails,
+  adminCollectionDetails,
   addAdminOrderNote,
   addNotificationRecipient,
   createAdminArtist,
@@ -25,6 +26,8 @@ import {
   updateAdminOrder,
   updateAdminShipping,
   updateAdminProduct,
+  updateAdminProductStatus,
+  updateAdminProductAvailability,
   markDigitalDelivery,
   uploadAdminImage,
   uploadAdminProductImages,
@@ -33,15 +36,17 @@ import {
   createAdminNiyoEvent,
   deleteAdminCafeGalleryImage,
   deleteAdminNiyoEvent,
-  listCafeGallery,
+  listAdminCafeGallery,
   listMenu,
   listNiyoEvents,
+  updateAdminCafeGalleryStatus,
   updateAdminNiyoEvent,
-  uploadAdminCafeGalleryImage,
+  uploadAdminCafeGalleryImages,
   uploadAdminCafeMenu,
 } from "../controllers/content.controller.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.middleware.js";
 import {
+  uploadCafeGalleryImages,
   uploadSingleImage,
   uploadSinglePdf,
   uploadProductImages,
@@ -54,11 +59,12 @@ router.use(asyncHandler(requireAuth), requireAdmin);
 
 router.post("/images", uploadSingleImage, asyncHandler(uploadAdminImage));
 router.post("/products/images", uploadProductImages, asyncHandler(uploadAdminProductImages));
-router.post("/cafe/menu", uploadSinglePdf, asyncHandler(uploadAdminCafeMenu));
-router.put("/cafe/menu", uploadSinglePdf, asyncHandler(uploadAdminCafeMenu));
-router.get("/cafe/gallery", asyncHandler(listCafeGallery));
+router.post("/cafe/menu/:type", uploadSinglePdf, asyncHandler(uploadAdminCafeMenu));
+router.put("/cafe/menu/:type", uploadSinglePdf, asyncHandler(uploadAdminCafeMenu));
 router.get("/cafe/menu", asyncHandler(listMenu));
-router.post("/cafe/gallery", uploadSingleImage, asyncHandler(uploadAdminCafeGalleryImage));
+router.get("/cafe/gallery", asyncHandler(listAdminCafeGallery));
+router.post("/cafe/gallery", uploadCafeGalleryImages, asyncHandler(uploadAdminCafeGalleryImages));
+router.patch("/cafe/gallery/status", asyncHandler(updateAdminCafeGalleryStatus));
 router.delete("/cafe/gallery/:id", asyncHandler(deleteAdminCafeGalleryImage));
 router.get("/events", asyncHandler(listNiyoEvents));
 router.post("/events", uploadEventImages, asyncHandler(createAdminNiyoEvent));
@@ -67,6 +73,8 @@ router.delete("/events/:id", asyncHandler(deleteAdminNiyoEvent));
 router.get("/products", asyncHandler(listAdminProducts));
 router.post("/products", uploadProductImages, asyncHandler(createAdminProduct));
 router.put("/products/:slug", uploadProductImages, asyncHandler(updateAdminProduct));
+router.patch("/products/:slug/status", asyncHandler(updateAdminProductStatus));
+router.patch("/products/:slug/availability", asyncHandler(updateAdminProductAvailability));
 router.delete("/products/:slug", asyncHandler(deleteAdminProduct));
 
 router.get("/artists", asyncHandler(listAdminArtists));
@@ -76,6 +84,7 @@ router.put("/artists/:slug", asyncHandler(updateAdminArtist));
 router.delete("/artists/:slug", asyncHandler(deleteAdminArtist));
 
 router.get("/collections", asyncHandler(listAdminCollections));
+router.get("/collections/:slug", asyncHandler(adminCollectionDetails));
 router.post("/collections", asyncHandler(createAdminCollection));
 router.put("/collections/:slug", asyncHandler(updateAdminCollection));
 router.delete("/collections/:slug", asyncHandler(deleteAdminCollection));
