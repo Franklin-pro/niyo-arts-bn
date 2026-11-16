@@ -31,8 +31,9 @@ Express + TypeScript + PostgreSQL + Sequelize API for the Niyo Arts storefront.
    npm run migrate
    ```
 
-   This loads the registered Sequelize models, creates missing tables, and
-   applies pending project migrations. It does not restore deleted records.
+   This compiles the project and runs the migration from the compiled JavaScript.
+   It loads the registered Sequelize models, creates missing tables, and applies
+   pending project migrations. It does not restore deleted records.
 9. Start the API (it also ensures tables and schema updates are current):
 
    ```bash
