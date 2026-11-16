@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { Op, QueryTypes } from "sequelize";
+import { z } from "zod";
 import { sequelize } from "../config/database.js";
 import {
   Artist,
@@ -39,6 +40,7 @@ import {
 } from "../validators/admin.validators.js";
 import { slugParamSchema } from "../validators/catalog.validators.js";
 import { uploadImage } from "../services/cloudinary.service.js";
+import { serializeProduct } from "./catalog.controller.js";
 
 interface DashboardStatusRow {
   status: string;
@@ -91,56 +93,38 @@ export async function uploadAdminProductImages(
 ): Promise<void> {
   const files = req.files;
   if (!files || Array.isArray(files)) {
-    throw new HttpError(400, "Upload one image for each of the front, right, and left fields.");
+    throw new HttpError(400, "Upload a front image and any other views in the 'front' and 'others' fields.");
   }
-  const front = files.front?.[0];
-  const right = files.right?.[0];
-  const left = files.left?.[0];
-  if (!front || !right || !left) {
-    throw new HttpError(400, "Images for front, right, and left views are all required.");
+  const uploaded = await uploadProductImageFiles(req);
+  if (!uploaded?.front) {
+    throw new HttpError(400, "A front image is required in the 'front' field.");
   }
-  const [frontImage, rightImage, leftImage] = await Promise.all([
-    uploadImage(front, "products"),
-    uploadImage(right, "products"),
-    uploadImage(left, "products"),
-  ]);
   res.status(201).json({
-    data: {
-      images: {
-        front: frontImage.imageUrl,
-        right: rightImage.imageUrl,
-        left: leftImage.imageUrl,
-      },
-    },
+    data: { images: { front: uploaded.front, others: uploaded.others ?? [] } },
   });
 }
 
+// Uploads the "front" file and any "others" files. A field is undefined when no file was sent for it.
 async function uploadProductImageFiles(
   req: Request,
-): Promise<{ front: string; right: string; left: string } | undefined> {
+): Promise<{ front?: string | undefined; others?: string[] | undefined } | undefined> {
   const files = req.files;
   if (!files) return undefined;
   if (Array.isArray(files)) {
-    throw new HttpError(400, "Upload image files in the front, right, and left fields.");
+    throw new HttpError(400, "Upload image files in the 'front' and 'others' fields.");
   }
 
   const front = files.front?.[0];
-  const right = files.right?.[0];
-  const left = files.left?.[0];
-  if (!front && !right && !left) return undefined;
-  if (!front || !right || !left) {
-    throw new HttpError(400, "Images for front, right, and left views are all required.");
-  }
+  const others = files.others ?? [];
+  if (!front && others.length === 0) return undefined;
 
-  const [frontImage, rightImage, leftImage] = await Promise.all([
-    uploadImage(front, "products"),
-    uploadImage(right, "products"),
-    uploadImage(left, "products"),
+  const [frontImage, otherImages] = await Promise.all([
+    front ? uploadImage(front, "products") : undefined,
+    Promise.all(others.map((file) => uploadImage(file, "products"))),
   ]);
   return {
-    front: frontImage.imageUrl,
-    right: rightImage.imageUrl,
-    left: leftImage.imageUrl,
+    front: frontImage?.imageUrl,
+    others: others.length > 0 ? otherImages.map((image) => image.imageUrl) : undefined,
   };
 }
 
@@ -154,9 +138,14 @@ export async function listAdminProducts(_req: Request, res: Response): Promise<v
 
 export async function createAdminProduct(req: Request, res: Response): Promise<void> {
   const input = productAdminSchema.parse(req.body);
-  const images = await uploadProductImageFiles(req) ?? input.images;
+  const uploaded = await uploadProductImageFiles(req);
+  const images = uploaded
+    ? uploaded.front
+      ? { front: uploaded.front, others: uploaded.others ?? [] }
+      : undefined
+    : input.images;
   if (!images) {
-    throw new HttpError(400, "Upload front, right, and left images with the product.");
+    throw new HttpError(400, "A front image is required with the product.");
   }
   if (!(await Artist.findByPk(input.artistId))) {
     throw new HttpError(400, "The selected artist does not exist.");
@@ -199,12 +188,45 @@ export async function updateAdminProduct(req: Request, res: Response): Promise<v
         key === "price" && typeof value === "number" ? value.toFixed(2) : value,
       ]),
   );
-  const images = uploadedImages ?? input.images;
+  // Uploaded files replace only the views that were sent; the rest are kept.
+  const front = uploadedImages?.front ?? product.images?.front;
+  const images = uploadedImages
+    ? front
+      ? {
+          ...product.images,
+          front,
+          ...(uploadedImages.others ? { others: uploadedImages.others } : {}),
+        }
+      : undefined
+    : input.images;
   if (images) {
     updates.images = images;
     updates.imageUrl = images.front;
   }
   await product.update(updates);
+  res.status(200).json({ data: product });
+}
+
+// Mark a product sold, or renew it ("available") so it can be bought again without re-uploading.
+export async function updateAdminProductAvailability(req: Request, res: Response): Promise<void> {
+  const { slug } = slugParamSchema.parse(req.params);
+  const { availability } = z
+    .object({ availability: z.enum(["available", "sold"]) })
+    .strict()
+    .parse(req.body);
+  const product = await Product.findOne({ where: { slug, isActive: true } });
+  if (!product) throw new HttpError(404, "Artwork not found.");
+  await product.update({ availability });
+  res.status(200).json({ data: product });
+}
+
+// Approve (publish) a draft product, or move a product back to draft.
+export async function updateAdminProductStatus(req: Request, res: Response): Promise<void> {
+  const { slug } = slugParamSchema.parse(req.params);
+  const { status } = z.object({ status: z.enum(["draft", "published"]) }).strict().parse(req.body);
+  const product = await Product.findOne({ where: { slug, isActive: true } });
+  if (!product) throw new HttpError(404, "Artwork not found.");
+  await product.update({ status });
   res.status(200).json({ data: product });
 }
 
@@ -259,6 +281,26 @@ export async function deleteAdminArtist(req: Request, res: Response): Promise<vo
 export async function listAdminCollections(_req: Request, res: Response): Promise<void> {
   res.status(200).json({
     data: await Collection.findAll({ order: [["displayOrder", "ASC"]] }),
+  });
+}
+export async function adminCollectionDetails(req: Request, res: Response): Promise<void> {
+  const { slug } = slugParamSchema.parse(req.params);
+  const collection = await Collection.findOne({ where: { slug } });
+  if (!collection) throw new HttpError(404, "Collection not found.");
+
+  const products = await Product.findAll({
+    where: { slug: { [Op.in]: collection.productSlugs } },
+    include: [{ model: Artist, as: "artist", required: true }],
+  });
+  const productsBySlug = new Map(products.map((product) => [product.slug, product]));
+  res.status(200).json({
+    data: {
+      ...collection.get({ plain: true }),
+      products: collection.productSlugs
+        .map((productSlug) => productsBySlug.get(productSlug))
+        .filter((product): product is Product => product !== undefined)
+        .map(serializeProduct),
+    },
   });
 }
 

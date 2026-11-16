@@ -11,8 +11,11 @@ import type { Artist } from "./Artist.js";
 
 export interface ProductImages {
   front: string;
-  right: string;
-  left: string;
+  // Any number of extra views; optional.
+  others?: string[] | undefined;
+  // Legacy views from before "others" existed.
+  right?: string | undefined;
+  left?: string | undefined;
 }
 
 export class Product extends Model<
@@ -24,8 +27,8 @@ export class Product extends Model<
   declare title: string;
   declare artistId: string;
   declare kind: CreationOptional<"physical" | "digital">;
-  declare type: string;
-  declare category: string;
+  declare medium: string;
+  declare category: CreationOptional<string | null>;
   declare size: CreationOptional<string | null>;
   declare price: string;
   declare currency: CreationOptional<string>;
@@ -33,6 +36,8 @@ export class Product extends Model<
   declare images: CreationOptional<ProductImages | null>;
   declare description: string;
   declare isActive: CreationOptional<boolean>;
+  declare status: CreationOptional<"draft" | "published">;
+  declare availability: CreationOptional<"available" | "sold">;
   declare artist?: NonAttribute<Artist>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -52,13 +57,13 @@ Product.init(
       allowNull: false,
       references: { model: "artists", key: "id" },
     },
-    type: { type: DataTypes.STRING(120), allowNull: false },
+    medium: { type: DataTypes.STRING(120), allowNull: false },
     kind: {
       type: DataTypes.STRING(20),
       allowNull: false,
       defaultValue: "physical",
     },
-    category: { type: DataTypes.STRING(80), allowNull: false },
+    category: { type: DataTypes.STRING(80), allowNull: true },
     size: { type: DataTypes.STRING(120), allowNull: true },
     price: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
     currency: {
@@ -70,6 +75,8 @@ Product.init(
     images: { type: DataTypes.JSONB, allowNull: true },
     description: { type: DataTypes.TEXT, allowNull: false },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+    status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "published" },
+    availability: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "available" },
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,
   },

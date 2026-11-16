@@ -1,27 +1,24 @@
 import { z } from "zod";
 
+const httpsImageUrl = z.string().url().max(2048).refine(
+  (value) => new URL(value).protocol === "https:",
+  "Product images must use HTTPS.",
+);
+
 export const productImagesSchema = z.object({
-  front: z.string().url().max(2048).refine(
-    (value) => new URL(value).protocol === "https:",
-    "Product images must use HTTPS.",
-  ),
-  right: z.string().url().max(2048).refine(
-    (value) => new URL(value).protocol === "https:",
-    "Product images must use HTTPS.",
-  ),
-  left: z.string().url().max(2048).refine(
-    (value) => new URL(value).protocol === "https:",
-    "Product images must use HTTPS.",
-  ),
+  front: httpsImageUrl,
+  others: z.array(httpsImageUrl).optional(),
+  // Legacy views, still accepted so existing products can be re-saved.
+  right: httpsImageUrl.optional(),
+  left: httpsImageUrl.optional(),
 }).strict();
 
 export const productAdminSchema = z.object({
   slug: z.string().trim().min(1).max(160),
   title: z.string().trim().min(1).max(200),
   artistId: z.string().uuid(),
-  kind: z.enum(["physical", "digital"]).default("physical"),
-  type: z.string().trim().min(1).max(120),
-  category: z.string().trim().min(1).max(80),
+  medium: z.string().trim().min(1).max(120),
+  category: z.string().trim().min(1).max(80).optional(),
   size: z.preprocess(
     (value) => value === "" ? undefined : value,
     z.string().trim().min(1).max(120).nullable().optional(),
@@ -29,6 +26,10 @@ export const productAdminSchema = z.object({
   price: z.coerce.number().positive().finite(),
   currency: z.string().trim().regex(/^[A-Za-z]{3}$/).transform((value) => value.toUpperCase()),
   images: productImagesSchema.optional(),
+  // "draft" products are hidden from the storefront until published.
+  status: z.enum(["draft", "published"]).optional(),
+  // "sold" is set automatically after a successful payment; admins can set it back to "available".
+  availability: z.enum(["available", "sold"]).optional(),
   description: z.string().trim().min(1),
   isActive: z.preprocess(
     (value) => value === "true" ? true : value === "false" ? false : value,
@@ -40,7 +41,7 @@ export const artistAdminSchema = z.object({
   slug: z.string().trim().min(1).max(120),
   name: z.string().trim().min(1).max(160),
   location: z.string().trim().min(1).max(120),
-  medium: z.string().trim().min(1).max(200),
+  medium: z.string().trim().min(1).max(200).optional(),
   bio: z.string().trim().min(1),
   imageUrl: z.preprocess(
     (value) => typeof value === "string" && value.trim() === "" ? undefined : value,

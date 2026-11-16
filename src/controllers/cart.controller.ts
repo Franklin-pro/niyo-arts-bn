@@ -36,7 +36,7 @@ async function loadCart(cartId: string, userId: string | null) {
           {
             model: Product,
             as: "product",
-            where: { isActive: true },
+            where: { isActive: true, status: "published" },
             required: false,
             include: [{ model: Artist, as: "artist", required: true }],
           },
@@ -82,7 +82,7 @@ async function requireActiveProduct(
   transaction: Transaction,
 ): Promise<Product> {
   const product = await Product.findOne({
-    where: { slug: productSlug, isActive: true },
+    where: { slug: productSlug, isActive: true, status: "published", availability: "available" },
     transaction,
   });
   if (!product) throw new HttpError(404, "Artwork not found.");

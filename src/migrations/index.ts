@@ -6,6 +6,13 @@ import {
   addNiyoEventDateAndLocation,
   addNiyoEventGalleryImages,
   addProductSize,
+  addProductStatus,
+  addProductAvailability,
+  renameProductTypeToMedium,
+  addCafeGalleryStatus,
+  splitCafeMenuByType,
+  makeArtistMediumNullable,
+  makeProductCategoryNullable,
   makeArtistImageUrlNullable,
 } from "../config/schema-updates.js";
 import { sequelize } from "../config/database.js";
@@ -38,6 +45,34 @@ const migrations = [
   {
     version: "202611100002_niyo_event_gallery_images",
     up: addNiyoEventGalleryImages,
+  },
+  {
+    version: "202611100003_cafe_menu_types",
+    up: splitCafeMenuByType,
+  },
+  {
+    version: "202611100004_cafe_gallery_status",
+    up: addCafeGalleryStatus,
+  },
+  {
+    version: "202611100005_product_status",
+    up: addProductStatus,
+  },
+  {
+    version: "202611100006_product_availability",
+    up: addProductAvailability,
+  },
+  {
+    version: "202611100007_product_type_to_medium",
+    up: renameProductTypeToMedium,
+  },
+  {
+    version: "202611100008_artist_medium_nullable",
+    up: makeArtistMediumNullable,
+  },
+  {
+    version: "202611100009_product_category_nullable",
+    up: makeProductCategoryNullable,
   },
 ] as const;
 
