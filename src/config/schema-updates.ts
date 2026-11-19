@@ -145,6 +145,28 @@ export async function makeArtistMediumNullable(): Promise<void> {
   }
 }
 
+export async function makeArtistBioNullable(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const artistColumns = await queryInterface.describeTable("artists");
+  if (artistColumns.bio?.allowNull === false) {
+    await queryInterface.changeColumn("artists", "bio", {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    });
+  }
+}
+
+export async function makeProductDescriptionNullable(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const productColumns = await queryInterface.describeTable("products");
+  if (productColumns.description?.allowNull === false) {
+    await queryInterface.changeColumn("products", "description", {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    });
+  }
+}
+
 export async function makeProductCategoryNullable(): Promise<void> {
   const queryInterface = sequelize.getQueryInterface();
   const productColumns = await queryInterface.describeTable("products");

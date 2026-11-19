@@ -14,6 +14,8 @@ import {
   makeArtistMediumNullable,
   makeProductCategoryNullable,
   makeArtistImageUrlNullable,
+  makeArtistBioNullable,
+  makeProductDescriptionNullable,
 } from "../config/schema-updates.js";
 import { sequelize } from "../config/database.js";
 
@@ -73,6 +75,13 @@ const migrations = [
   {
     version: "202611100009_product_category_nullable",
     up: makeProductCategoryNullable,
+  },
+  {
+    version: "202611190001_artist_bio_product_description_nullable",
+    up: async () => {
+      await makeArtistBioNullable();
+      await makeProductDescriptionNullable();
+    },
   },
 ] as const;
 

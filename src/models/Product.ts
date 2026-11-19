@@ -34,7 +34,7 @@ export class Product extends Model<
   declare currency: CreationOptional<string>;
   declare imageUrl: string;
   declare images: CreationOptional<ProductImages | null>;
-  declare description: string;
+  declare description: CreationOptional<string | null>;
   declare isActive: CreationOptional<boolean>;
   declare status: CreationOptional<"draft" | "published">;
   declare availability: CreationOptional<"available" | "sold">;
@@ -73,7 +73,7 @@ Product.init(
     },
     imageUrl: { type: DataTypes.TEXT, allowNull: false },
     images: { type: DataTypes.JSONB, allowNull: true },
-    description: { type: DataTypes.TEXT, allowNull: false },
+    description: { type: DataTypes.TEXT, allowNull: true },
     isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "published" },
     availability: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "available" },
