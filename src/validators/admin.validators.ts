@@ -30,7 +30,10 @@ export const productAdminSchema = z.object({
   status: z.enum(["draft", "published"]).optional(),
   // "sold" is set automatically after a successful payment; admins can set it back to "available".
   availability: z.enum(["available", "sold"]).optional(),
-  description: z.string().trim().min(1),
+  description: z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().trim().min(1).nullable().optional(),
+  ),
   isActive: z.preprocess(
     (value) => value === "true" ? true : value === "false" ? false : value,
     z.boolean().optional(),
@@ -42,7 +45,10 @@ export const artistAdminSchema = z.object({
   name: z.string().trim().min(1).max(160),
   location: z.string().trim().min(1).max(120),
   medium: z.string().trim().min(1).max(200).optional(),
-  bio: z.string().trim().min(1),
+  bio: z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().trim().min(1).nullable().optional(),
+  ),
   imageUrl: z.preprocess(
     (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
     z.string().url().nullable().optional(),

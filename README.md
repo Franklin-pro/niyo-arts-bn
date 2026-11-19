@@ -136,10 +136,11 @@ Cloudinary URLs may instead send an `images` object in a JSON request.
   "medium": "Painting",
   "size": "30 x 40 cm",
   "price": "120",
-  "currency": "USD",
-  "description": "Artwork description"
+  "currency": "USD"
 }
 ```
+
+Product `description` and artist `bio` are optional fields.
 
 For multipart requests, submit those values as text fields and attach one image
 file to `front` and optionally more to `others`. Do not send `imageUrl` or an
@@ -336,7 +337,7 @@ The product list response includes pagination metadata:
 `GET /api/products/:slug` returns `{ "data": <product> }` with the same product
 shape. Artist and collection detail endpoints return `{ "data": ... }`:
 
-- Artist: `slug`, `name`, `location`, `medium`, `bio`, `imageUrl`, and
+- Artist: `slug`, `name`, `location`, optional `medium`, `bio`, `imageUrl`, and
   `products`.
 - Collection: `slug`, `title`, `line`, `description`, `imageUrl`, and
   `products`.

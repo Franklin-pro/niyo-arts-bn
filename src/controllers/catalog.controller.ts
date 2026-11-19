@@ -28,7 +28,7 @@ export interface SerializedProduct {
   imageUrl: string;
   images: ProductImages | null;
   availability: "available" | "sold";
-  description: string;
+  description: string | null;
 }
 
 export function serializeProduct(product: Product): SerializedProduct {

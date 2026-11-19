@@ -16,7 +16,7 @@ export class Artist extends Model<
   declare name: string;
   declare location: string;
   declare medium: CreationOptional<string | null>;
-  declare bio: string;
+  declare bio: CreationOptional<string | null>;
   declare imageUrl: CreationOptional<string | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
@@ -33,7 +33,7 @@ Artist.init(
     name: { type: DataTypes.STRING(160), allowNull: false, unique: true },
     location: { type: DataTypes.STRING(120), allowNull: false },
     medium: { type: DataTypes.STRING(200), allowNull: true },
-    bio: { type: DataTypes.TEXT, allowNull: false },
+    bio: { type: DataTypes.TEXT, allowNull: true },
     imageUrl: { type: DataTypes.TEXT, allowNull: true },
     createdAt: DataTypes.DATE,
     updatedAt: DataTypes.DATE,
