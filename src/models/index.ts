@@ -14,6 +14,8 @@ import { PaymentAttempt } from "./PaymentAttempt.js";
 import { Product } from "./Product.js";
 import { NotificationRecipient } from "./NotificationRecipient.js";
 import { NiyoEvent } from "./NiyoEvent.js";
+import { FoundationPage } from "./FoundationPage.js";
+import { FoundationGalleryImage } from "./FoundationGalleryImage.js";
 import { User } from "./User.js";
 
 Artist.hasMany(Product, { foreignKey: "artistId", as: "products" });
@@ -67,4 +69,6 @@ export {
   PaymentAttempt,
   Product,
   User,
+  FoundationPage,
+  FoundationGalleryImage,
 };

@@ -16,6 +16,7 @@ import {
   makeArtistImageUrlNullable,
   makeArtistBioNullable,
   makeProductDescriptionNullable,
+  addFoundationPageContentFields,
 } from "../config/schema-updates.js";
 import { sequelize } from "../config/database.js";
 
@@ -82,6 +83,10 @@ const migrations = [
       await makeArtistBioNullable();
       await makeProductDescriptionNullable();
     },
+  },
+  {
+    version: "202611200001_foundation_page_content_fields",
+    up: addFoundationPageContentFields,
   },
 ] as const;
 

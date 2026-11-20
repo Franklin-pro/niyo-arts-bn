@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   getCafeMenu,
+  getAdminFoundationPage,
   getNiyoEvent,
   listCafeGallery,
   listMenu,
@@ -15,5 +16,6 @@ router.get("/cafe/menu/:type", asyncHandler(getCafeMenu));
 router.get("/cafe/gallery", asyncHandler(listCafeGallery));
 router.get("/events", asyncHandler(listNiyoEvents));
 router.get("/events/:id", asyncHandler(getNiyoEvent));
+router.get("/foundation/pageview", asyncHandler(getAdminFoundationPage));
 
 export default router;
