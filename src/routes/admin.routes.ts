@@ -43,6 +43,12 @@ import {
   updateAdminNiyoEvent,
   uploadAdminCafeGalleryImages,
   uploadAdminCafeMenu,
+  createAdminFoundationPage,
+  deleteAdminFoundationGalleryImage,
+  deleteAdminFoundationPage,
+  getAdminFoundationPage,
+  updateAdminFoundationGalleryImage,
+  updateAdminFoundationPage,
 } from "../controllers/content.controller.js";
 import { requireAdmin, requireAuth } from "../middleware/auth.middleware.js";
 import {
@@ -70,6 +76,12 @@ router.get("/events", asyncHandler(listNiyoEvents));
 router.post("/events", uploadEventImages, asyncHandler(createAdminNiyoEvent));
 router.put("/events/:id", uploadEventImages, asyncHandler(updateAdminNiyoEvent));
 router.delete("/events/:id", asyncHandler(deleteAdminNiyoEvent));
+router.get("/foundation/pageview", asyncHandler(getAdminFoundationPage));
+router.post("/foundation/pageview", asyncHandler(createAdminFoundationPage));
+router.put("/foundation/pageview", asyncHandler(updateAdminFoundationPage));
+router.delete("/foundation/pageview", asyncHandler(deleteAdminFoundationPage));
+router.put("/foundation/pageview/gallery/:id", asyncHandler(updateAdminFoundationGalleryImage));
+router.delete("/foundation/pageview/gallery/:id", asyncHandler(deleteAdminFoundationGalleryImage));
 router.get("/products", asyncHandler(listAdminProducts));
 router.post("/products", uploadProductImages, asyncHandler(createAdminProduct));
 router.put("/products/:slug", uploadProductImages, asyncHandler(updateAdminProduct));

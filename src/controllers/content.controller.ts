@@ -3,6 +3,8 @@ import { z } from "zod";
 import {
   CafeGalleryImage,
   CafeMenu,
+  FoundationGalleryImage,
+  FoundationPage,
   NiyoEvent,
 } from "../models/index.js";
 import { uploadCafeMenuPdf, uploadImage } from "../services/cloudinary.service.js";
@@ -11,6 +13,184 @@ import { idParamSchema, niyoEventSchema } from "../validators/admin.validators.j
 
 // The cafe has two menus; the row id is the menu type.
 const menuTypeSchema = z.object({ type: z.enum(["food", "drinks"]) });
+
+const foundationPageSchema = z.object({
+  title: z.string().trim().min(1).max(240),
+  donate_url: z.string().url().nullable().optional(),
+  hero_title: z.string().trim().max(240).nullable().optional(),
+  hero_image_url: z.string().url().nullable().optional(),
+  intro_title: z.string().trim().max(240).nullable().optional(),
+  intro_text: z.string().trim().nullable().optional(),
+  intro_image_url: z.string().url().nullable().optional(),
+  description: z.string().trim().nullable().optional(),
+  year_established: z.coerce.number().int().min(1800).max(2200).nullable().optional(),
+  activities_description: z.string().trim().nullable().optional(),
+  impact_description: z.string().trim().nullable().optional(),
+  contribution_percentage: z.coerce.number().min(0).max(100).nullable().optional(),
+  donation_button_text: z.string().trim().max(120).nullable().optional(),
+  hero_image: z.object({
+    image_url: z.string().url().nullable().optional(),
+    alt_text: z.string().trim().max(500).nullable().optional(),
+    caption: z.string().trim().nullable().optional(),
+  }).strict().optional(),
+  gallery_images: z.array(z.object({
+    image_url: z.string().url(),
+    alt_text: z.string().trim().max(500).nullable().optional(),
+    caption: z.string().trim().nullable().optional(),
+    display_order: z.coerce.number().int().min(0).optional(),
+  }).strict()).max(100).optional(),
+}).strict();
+
+const foundationImageUpdateSchema = z.object({
+  image_url: z.string().url().optional(),
+  alt_text: z.string().trim().max(500).nullable().optional(),
+  caption: z.string().trim().nullable().optional(),
+  display_order: z.coerce.number().int().min(0).optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, "At least one image field is required.");
+
+function serializeFoundation(page: FoundationPage, gallery: FoundationGalleryImage[]) {
+  return {
+    id: 1,
+    title: page.title,
+    donate_url: page.donateUrl,
+    hero_title: page.heroTitle,
+    hero_image_url: page.heroImageUrl,
+    intro_title: page.introTitle,
+    intro_text: page.description,
+    intro_image_url: page.introImageUrl,
+    description: page.description,
+    year_established: page.yearEstablished,
+    activities_description: page.activitiesDescription,
+    impact_description: page.impactDescription,
+    contribution_percentage: page.contributionPercentage === null ? null : Number(page.contributionPercentage),
+    donation_button_text: page.donationButtonText,
+    hero_image: page.heroImageUrl ? {
+      id: 1,
+      image_url: page.heroImageUrl,
+      alt_text: page.heroAltText,
+      caption: page.heroCaption,
+    } : null,
+    gallery_images: gallery.map((image) => ({
+      id: image.id,
+      image_url: image.imageUrl,
+      alt_text: image.altText,
+      caption: image.caption,
+      display_order: image.displayOrder,
+    })),
+  };
+}
+
+export async function getAdminFoundationPage(_req: Request, res: Response): Promise<void> {
+  const page = await FoundationPage.findByPk("1");
+  if (!page) {
+    res.status(204).end();
+    return;
+  }
+  const gallery = await FoundationGalleryImage.findAll({ order: [["displayOrder", "ASC"], ["createdAt", "ASC"]] });
+  res.status(200).json({ success: true, data: serializeFoundation(page, gallery) });
+}
+
+export async function createAdminFoundationPage(req: Request, res: Response): Promise<void> {
+  if (await FoundationPage.findByPk("1")) throw new HttpError(409, "Foundation page already exists. Use PUT to update it.");
+  const input = foundationPageSchema.parse(req.body);
+  const { gallery_images: gallery, hero_image: hero, ...fields } = input;
+  const page = await FoundationPage.create({
+    id: "1",
+    title: fields.title,
+    donateUrl: fields.donate_url ?? null,
+    heroTitle: fields.hero_title ?? null,
+    introTitle: fields.intro_title ?? null,
+    introImageUrl: fields.intro_image_url ?? null,
+    description: fields.intro_text ?? fields.description ?? null,
+    yearEstablished: fields.year_established ?? null,
+    activitiesDescription: fields.activities_description ?? null,
+    impactDescription: fields.impact_description ?? null,
+    contributionPercentage: fields.contribution_percentage ?? null,
+    donationButtonText: fields.donation_button_text ?? null,
+    heroImageUrl: hero?.image_url ?? null,
+    heroAltText: hero?.alt_text ?? null,
+    heroCaption: hero?.caption ?? null,
+  });
+  if (gallery?.length) await FoundationGalleryImage.bulkCreate(gallery.map((image) => ({
+    imageUrl: image.image_url,
+    altText: image.alt_text ?? null,
+    caption: image.caption ?? null,
+    displayOrder: image.display_order ?? 0,
+  })));
+  const images = await FoundationGalleryImage.findAll({ order: [["displayOrder", "ASC"], ["createdAt", "ASC"]] });
+  res.status(201).json({ success: true, data: serializeFoundation(page, images) });
+}
+
+export async function updateAdminFoundationPage(req: Request, res: Response): Promise<void> {
+  const page = await FoundationPage.findByPk("1");
+  if (!page) throw new HttpError(404, "Foundation page has not been created.");
+  const input = foundationPageSchema.partial().strict().parse(req.body);
+  const { gallery_images: gallery, hero_image: hero, ...fields } = input;
+  await page.update({
+    ...(fields.title !== undefined ? { title: fields.title } : {}),
+    ...(fields.donate_url !== undefined ? { donateUrl: fields.donate_url } : {}),
+    ...(fields.hero_title !== undefined ? { heroTitle: fields.hero_title } : {}),
+    ...(fields.hero_image_url !== undefined ? { heroImageUrl: fields.hero_image_url } : {}),
+    ...(fields.intro_title !== undefined ? { introTitle: fields.intro_title } : {}),
+    ...(fields.intro_text !== undefined ? { description: fields.intro_text } : {}),
+    ...(fields.intro_image_url !== undefined ? { introImageUrl: fields.intro_image_url } : {}),
+    ...(fields.description !== undefined ? { description: fields.description } : {}),
+    ...(fields.year_established !== undefined ? { yearEstablished: fields.year_established } : {}),
+    ...(fields.activities_description !== undefined ? { activitiesDescription: fields.activities_description } : {}),
+    ...(fields.impact_description !== undefined ? { impactDescription: fields.impact_description } : {}),
+    ...(fields.contribution_percentage !== undefined ? { contributionPercentage: fields.contribution_percentage } : {}),
+    ...(fields.donation_button_text !== undefined ? { donationButtonText: fields.donation_button_text } : {}),
+    ...(hero?.image_url !== undefined ? { heroImageUrl: hero.image_url } : {}),
+    ...(hero?.alt_text !== undefined ? { heroAltText: hero.alt_text } : {}),
+    ...(hero?.caption !== undefined ? { heroCaption: hero.caption } : {}),
+  });
+  if (gallery) {
+    await FoundationGalleryImage.destroy({ where: {} });
+    if (gallery.length) await FoundationGalleryImage.bulkCreate(gallery.map((image) => ({
+      imageUrl: image.image_url,
+      altText: image.alt_text ?? null,
+      caption: image.caption ?? null,
+      displayOrder: image.display_order ?? 0,
+    })));
+  }
+  const images = await FoundationGalleryImage.findAll({ order: [["displayOrder", "ASC"], ["createdAt", "ASC"]] });
+  res.status(200).json({ success: true, data: serializeFoundation(page, images) });
+}
+
+export async function deleteAdminFoundationPage(_req: Request, res: Response): Promise<void> {
+  await FoundationGalleryImage.destroy({ where: {} });
+  const deleted = await FoundationPage.destroy({ where: { id: "1" } });
+  if (!deleted) throw new HttpError(404, "Foundation page has not been created.");
+  res.status(204).end();
+}
+
+export async function updateAdminFoundationGalleryImage(req: Request, res: Response): Promise<void> {
+  const { id } = idParamSchema.parse(req.params);
+  const input = foundationImageUpdateSchema.parse(req.body);
+  const image = await FoundationGalleryImage.findByPk(id);
+  if (!image) throw new HttpError(404, "Foundation gallery image not found.");
+  await image.update({
+    ...(input.image_url !== undefined ? { imageUrl: input.image_url } : {}),
+    ...(input.alt_text !== undefined ? { altText: input.alt_text } : {}),
+    ...(input.caption !== undefined ? { caption: input.caption } : {}),
+    ...(input.display_order !== undefined ? { displayOrder: input.display_order } : {}),
+  });
+  res.status(200).json({ success: true, data: {
+    id: image.id,
+    image_url: image.imageUrl,
+    alt_text: image.altText,
+    caption: image.caption,
+    display_order: image.displayOrder,
+  } });
+}
+
+export async function deleteAdminFoundationGalleryImage(req: Request, res: Response): Promise<void> {
+  const { id } = idParamSchema.parse(req.params);
+  const image = await FoundationGalleryImage.findByPk(id);
+  if (!image) throw new HttpError(404, "Foundation gallery image not found.");
+  await image.destroy();
+  res.status(204).end();
+}
 
 export async function getCafeMenu(req: Request, res: Response): Promise<void> {
   const { type } = menuTypeSchema.parse(req.params);

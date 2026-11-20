@@ -90,8 +90,11 @@ JSON. Send `Content-Type: application/json` with JSON request bodies.
 | GET | `/api/cafe/gallery` | List approved cafe gallery images only | `200` |
 | GET/POST | `/api/admin/events` | List or create Niyo events (admin only) | `200`/`201` |
 | PUT/DELETE | `/api/admin/events/:id` | Update or delete a Niyo event (admin only) | `200`/`204` |
+| GET/POST/PUT/DELETE | `/api/admin/foundation/pageview` | Read, create, update or delete the foundation page and its gallery (admin only) | `200`/`201`/`204` |
+| PUT/DELETE | `/api/admin/foundation/pageview/gallery/:id` | Edit or delete one foundation gallery image by ID (admin only) | `200`/`204` |
 | GET | `/api/events` | List public Niyo events | `200` |
 | GET | `/api/events/:id` | Get a public Niyo event | `200` |
+| GET | `/api/foundation/pageview` | Get the public foundation page and gallery | `200` |
 | GET | `/api/admin/orders` | Search and filter orders (admin only) | `200` |
 | GET | `/api/admin/orders/:reference` | View order, history, notes, payments, and email attempts (admin only) | `200` |
 | PATCH | `/api/admin/orders/:reference` | Update order status (admin only) | `200` |

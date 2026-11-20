@@ -313,3 +313,17 @@ export async function addNiyoEventGalleryImages(): Promise<void> {
     });
   }
 }
+
+export async function addFoundationPageContentFields(): Promise<void> {
+  const queryInterface = sequelize.getQueryInterface();
+  const columns = await queryInterface.describeTable("foundation_pages");
+  const additions = [
+    ["donateUrl", { type: DataTypes.TEXT, allowNull: true }],
+    ["heroTitle", { type: DataTypes.STRING(240), allowNull: true }],
+    ["introTitle", { type: DataTypes.STRING(240), allowNull: true }],
+    ["introImageUrl", { type: DataTypes.TEXT, allowNull: true }],
+  ] as const;
+  for (const [column, definition] of additions) {
+    if (!columns[column]) await queryInterface.addColumn("foundation_pages", column, definition);
+  }
+}
