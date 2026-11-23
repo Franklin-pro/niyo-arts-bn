@@ -22,6 +22,7 @@ import {
   listNotificationRecipients,
   updateAdminArtist,
   updateAdminCollection,
+  updateAdminCollectionStatus,
   updateAdminContact,
   updateAdminOrder,
   updateAdminShipping,
@@ -99,6 +100,7 @@ router.get("/collections", asyncHandler(listAdminCollections));
 router.get("/collections/:slug", asyncHandler(adminCollectionDetails));
 router.post("/collections", asyncHandler(createAdminCollection));
 router.put("/collections/:slug", asyncHandler(updateAdminCollection));
+router.patch("/collections/:slug/status", asyncHandler(updateAdminCollectionStatus));
 router.delete("/collections/:slug", asyncHandler(deleteAdminCollection));
 
 router.get("/dashboard", asyncHandler(getAdminDashboard));
