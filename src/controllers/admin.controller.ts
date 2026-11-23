@@ -334,11 +334,20 @@ export async function updateAdminCollection(req: Request, res: Response): Promis
   res.status(200).json({ data: collection });
 }
 
+export async function updateAdminCollectionStatus(req: Request, res: Response): Promise<void> {
+  const { slug } = slugParamSchema.parse(req.params);
+  const { isActive } = z.object({ isActive: z.boolean() }).strict().parse(req.body);
+  const collection = await Collection.findOne({ where: { slug } });
+  if (!collection) throw new HttpError(404, "Collection not found.");
+  await collection.update({ isActive });
+  res.status(200).json({ data: collection });
+}
+
 export async function deleteAdminCollection(req: Request, res: Response): Promise<void> {
   const { slug } = slugParamSchema.parse(req.params);
   const collection = await Collection.findOne({ where: { slug } });
   if (!collection) throw new HttpError(404, "Collection not found.");
-  await collection.update({ isActive: false });
+  await collection.destroy();
   res.status(204).end();
 }
 
