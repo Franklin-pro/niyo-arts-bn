@@ -60,6 +60,7 @@ import {
   uploadEventImages,
 } from "../middleware/image-upload.middleware.js";
 import { asyncHandler } from "../utils/async-handler.js";
+import { deleteOrder } from "../controllers/order.controller.js";
 
 const router = Router();
 router.use(asyncHandler(requireAuth), requireAdmin);
@@ -110,6 +111,7 @@ router.patch("/orders/:reference", asyncHandler(updateAdminOrder));
 router.post("/orders/:reference/notes", asyncHandler(addAdminOrderNote));
 router.patch("/orders/:reference/shipping", asyncHandler(updateAdminShipping));
 router.patch("/orders/:reference/digital-delivery", asyncHandler(markDigitalDelivery));
+router.delete("/orders/:orderId", asyncHandler(deleteOrder))
 router.get("/notification-recipients", asyncHandler(listNotificationRecipients));
 router.post("/notification-recipients", asyncHandler(addNotificationRecipient));
 router.delete("/notification-recipients/:id", asyncHandler(deleteNotificationRecipient));

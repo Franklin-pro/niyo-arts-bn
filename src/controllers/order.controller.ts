@@ -328,3 +328,45 @@ export async function trackPublicOrder(req: Request, res: Response): Promise<voi
     },
   });
 }
+
+
+export async function deleteOrder(
+  req: Request,
+  res: Response
+): Promise<void> {
+  try {
+    const { orderId } = req.params;
+
+    console.log("Deleting order:", orderId);
+
+    const order = await Order.findOne({
+      where: {
+        [Op.or]: [
+          { id: orderId },
+          { reference: orderId },
+        ],
+      },
+    });
+
+    if (!order) {
+      res.status(404).json({
+        message: "Order not found.",
+      });
+      return;
+    }
+
+    await order.destroy();
+
+    res.status(200).json({
+      message: "Order deleted successfully.",
+    });
+
+  } catch (error) {
+    console.error("Delete order error:", error);
+
+    res.status(500).json({
+      message: "Failed to delete order.",
+    });
+  }
+}
+
