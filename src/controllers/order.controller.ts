@@ -286,6 +286,48 @@ export async function getMyOrder(
   res.status(200).json({ data: order });
 }
 
+export async function getPublicOrder(req: Request, res: Response): Promise<void> {
+  const { slug: reference } = slugParamSchema.parse({ slug: req.params.reference });
+  const order = await Order.findOne({
+    where: { reference },
+    include: [
+      { model: OrderItem, as: "items" },
+      { model: OrderStatusHistory, as: "history", attributes: ["fromStatus", "toStatus", "detail", "createdAt"] },
+    ],
+  });
+  if (!order) throw new HttpError(404, "Order not found.");
+  res.status(200).json({
+    data: {
+      reference: order.reference,
+      createdAt: order.createdAt,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      currency: order.currency,
+      total: order.total,
+      items: (order.items || []).map((item) => ({
+        title: item.title,
+        size: item.size,
+        artistName: item.artistName,
+        imageUrl: item.imageUrl,
+        productKind: item.productKind,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        ...(item.productKind === "digital"
+          ? { digitalDeliveryStatus: item.digitalDeliveryStatus }
+          : {}),
+      })),
+      shipping: order.shippingAddress
+        ? {
+            trackingNumber: order.trackingNumber,
+            trackingUrl: order.trackingUrl,
+            shippedAt: order.shippedAt,
+          }
+        : null,
+      history: order.history,
+    },
+  });
+}
+
 export async function trackPublicOrder(req: Request, res: Response): Promise<void> {
   const { reference, email } = trackOrderSchema.parse(req.body);
   const order = await Order.findOne({

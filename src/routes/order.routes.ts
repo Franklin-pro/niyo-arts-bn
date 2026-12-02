@@ -2,8 +2,8 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import {
   createOrder,
-  getMyOrder,
   listMyOrders,
+  getPublicOrder,
   trackPublicOrder,
 } from "../controllers/order.controller.js";
 import { asyncHandler } from "../utils/async-handler.js";
@@ -21,8 +21,8 @@ router.post(
   asyncHandler(trackPublicOrder),
 );
 router.post("/", asyncHandler(optionalAuth), asyncHandler(createOrder));
+router.get("/:reference", asyncHandler(getPublicOrder));
 router.use(asyncHandler(requireAuth), requireUser);
 router.get("/", asyncHandler(listMyOrders));
-router.get("/:reference", asyncHandler(getMyOrder));
 
 export default router;
