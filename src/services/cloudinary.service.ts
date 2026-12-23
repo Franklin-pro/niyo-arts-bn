@@ -12,6 +12,41 @@ export interface UploadedPdf {
   publicId: string;
 }
 
+function getImagePublicId(imageUrl: string): string | undefined {
+  try {
+    const url = new URL(imageUrl);
+    if (!url.hostname.endsWith("cloudinary.com")) return undefined;
+    const uploadIndex = url.pathname.split("/").indexOf("upload");
+    if (uploadIndex < 0) return undefined;
+
+    // Skip optional delivery transformations and the version segment.
+    const parts = url.pathname.split("/").slice(uploadIndex + 1).filter(Boolean);
+    while (parts.length) {
+      const first = parts[0];
+      if (first === undefined || (!/^(?:[a-z]_|t_)/.test(first) && !/^v\d+$/.test(first))) break;
+      parts.shift();
+    }
+    if (!parts.length) return undefined;
+    const last = parts[parts.length - 1];
+    if (last === undefined) return undefined;
+    parts[parts.length - 1] = last.replace(/\.[^.]+$/, "");
+    return decodeURIComponent(parts.join("/")) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function deleteImage(imageUrl: string): Promise<void> {
+  configureCloudinary();
+  const publicId = getImagePublicId(imageUrl);
+  if (!publicId) return;
+
+  const result = await cloudinary.uploader.destroy(publicId, { resource_type: "image" });
+  if (result.result !== "ok" && result.result !== "not found") {
+    throw new HttpError(500, "Failed to delete artwork image from Cloudinary.");
+  }
+}
+
 function configureCloudinary(): void {
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } =
     process.env;
