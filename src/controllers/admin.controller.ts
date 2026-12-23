@@ -39,7 +39,7 @@ import {
   shippingUpdateSchema,
 } from "../validators/admin.validators.js";
 import { slugParamSchema } from "../validators/catalog.validators.js";
-import { uploadImage } from "../services/cloudinary.service.js";
+import { deleteImage, uploadImage } from "../services/cloudinary.service.js";
 import { serializeProduct } from "./catalog.controller.js";
 
 interface DashboardStatusRow {
@@ -230,13 +230,35 @@ export async function updateAdminProductStatus(req: Request, res: Response): Pro
   res.status(200).json({ data: product });
 }
 
-export async function deleteAdminProduct(req: Request, res: Response): Promise<void> {
+
+export async function deleteAdminProduct(
+  req: Request,
+  res: Response
+): Promise<void> {
   const { slug } = slugParamSchema.parse(req.params);
-  const product = await Product.findOne({ where: { slug } });
-  if (!product) throw new HttpError(404, "Artwork not found.");
-  await product.update({ isActive: false });
+
+  const product = await Product.findOne({
+    where: { slug }
+  });
+
+  if (!product) {
+    throw new HttpError(404, "Artwork not found.");
+  }
+
+  const imageUrls = new Set([
+    product.imageUrl,
+    product.images?.front,
+    ...(product.images?.others ?? []),
+    product.images?.right,
+    product.images?.left,
+  ].filter((url): url is string => Boolean(url)));
+  await Promise.all([...imageUrls].map((imageUrl) => deleteImage(imageUrl)));
+
+  await product.destroy();
+
   res.status(204).end();
 }
+
 
 export async function listAdminArtists(_req: Request, res: Response): Promise<void> {
   res.status(200).json({ data: await Artist.findAll({ order: [["name", "ASC"]] }) });
